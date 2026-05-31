@@ -1,0 +1,2350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Penilaian Kokurikuler - Warisan Budaya (Multi-Guru & Sekolah)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-card {
+                border: 1px solid #d1d5db !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+            }
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ================= PORTAL RAPOR MURID & ORANG TUA (TAMPILAN KHUSUS INDIVIDU) ================= -->
+    <div id="student-portal-view" class="hidden min-h-screen flex flex-col bg-slate-100 py-4 sm:py-8 px-2 sm:px-4">
+        <div class="max-w-4xl w-full mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden print-card">
+            <!-- Header Rapor -->
+            <div class="bg-gradient-to-r from-indigo-900 to-indigo-950 p-5 sm:p-8 text-white relative">
+                <div class="absolute right-6 top-6 opacity-5">
+                    <i data-lucide="award" class="w-24 h-24"></i>
+                </div>
+                <div class="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <span class="bg-amber-500 text-indigo-950 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">Laporan Resmi Kokurikuler</span>
+                        <h1 class="text-lg sm:text-2xl font-extrabold mt-2 tracking-tight">Rapor Perkembangan Kokurikuler</h1>
+                        <p class="text-xs sm:text-sm text-indigo-200 mt-1" id="portal-app-theme">Tema: -</p>
+                    </div>
+                    <button onclick="window.print()" class="no-print w-full sm:w-auto bg-white/15 hover:bg-white/25 text-white py-2 px-4 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2 border border-white/20">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Cetak Rapor Ini
+                    </button>
+                </div>
+            </div>
+
+            <!-- Identitas Siswa -->
+            <div class="bg-indigo-50/50 border-b border-indigo-100 p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <p class="text-[9px] sm:text-[10px] uppercase font-bold text-slate-400 tracking-wider">Nama Peserta Didik</p>
+                    <p class="text-sm sm:text-base font-bold text-indigo-950" id="portal-student-name">-</p>
+                </div>
+                <div>
+                    <p class="text-[9px] sm:text-[10px] uppercase font-bold text-slate-400 tracking-wider">Sasaran Kelas</p>
+                    <p class="text-sm sm:text-base font-bold text-indigo-950" id="portal-student-grade">-</p>
+                </div>
+                <div>
+                    <p class="text-[9px] sm:text-[10px] uppercase font-bold text-slate-400 tracking-wider">Guru Pengampu</p>
+                    <p class="text-sm sm:text-base font-bold text-indigo-950" id="portal-student-teacher">-</p>
+                </div>
+            </div>
+
+            <div class="p-5 sm:p-8 space-y-6 sm:space-y-8">
+                <!-- Bagian 1: Penilaian Sumatif -->
+                <div>
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-800 border-b border-slate-200 pb-2 mb-4 flex items-center gap-2">
+                        <span class="w-1.5 h-4 bg-indigo-600 rounded-full"></span> I. Capaian Akhir Sumatif
+                    </h2>
+                    <div class="space-y-4" id="portal-sumatif-container">
+                        <!-- Dynamic list of sumatif aspects + explanations -->
+                    </div>
+                </div>
+
+                <!-- Bagian 2: Perkembangan Karakter Formatif -->
+                <div>
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-800 border-b border-slate-200 pb-2 mb-4 flex items-center gap-2">
+                        <span class="w-1.5 h-4 bg-emerald-600 rounded-full"></span> II. Perkembangan Karakter Formatif
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="portal-formatif-container">
+                        <!-- Dynamic columns of characters -->
+                    </div>
+                </div>
+
+                <!-- Bagian 3: Catatan Guru / Anekdot -->
+                <div class="bg-amber-50/40 border border-amber-100 rounded-xl p-4 sm:p-5">
+                    <h3 class="text-xs sm:text-sm font-bold text-amber-900 mb-2 flex items-center gap-2">
+                        <i data-lucide="quote" class="w-4 h-4"></i> Catatan Proses &amp; Anekdotal Guru
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-700 italic leading-relaxed" id="portal-student-note">
+                        "Tidak ada catatan proses khusus yang terekam."
+                    </p>
+                </div>
+            </div>
+
+            <!-- Footer Rapor -->
+            <div class="bg-slate-50 border-t border-slate-100 p-6 text-center text-[10px] text-slate-400">
+                Laporan ini dibuat otomatis secara digital oleh Sistem Penilaian Kokurikuler Terintegrasi.
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================= PORTAL LAPORAN PUBLIK (TAMPILAN KHUSUS KEPALA SEKOLAH / PENGAWAS) ================= -->
+    <div id="public-dashboard-view" class="hidden min-h-screen flex flex-col bg-slate-100 py-4 sm:py-8 px-2 sm:px-4">
+        <div class="max-w-7xl w-full mx-auto space-y-6">
+            
+            <!-- Header Laporan Kelas Publik -->
+            <div class="bg-indigo-950 text-white rounded-2xl p-6 shadow-xl border border-slate-800 relative overflow-hidden print-card">
+                <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <span class="bg-emerald-600 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">Laporan Hasil Penilaian Kokurikuler Kelas</span>
+                        <h1 class="text-xl sm:text-3xl font-extrabold mt-2 tracking-tight" id="pub-app-theme">Tema: -</h1>
+                        <p class="text-xs sm:text-sm text-indigo-200 mt-1">Kelas: <span id="pub-app-grade">-</span> — Pengampu: <span id="pub-app-teacher">-</span></p>
+                    </div>
+                    <button onclick="window.print()" class="no-print bg-white/10 hover:bg-white/20 text-white py-2 px-4 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2 border border-white/20">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Cetak Dokumen Hasil Kelas
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Charts Publik -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between h-72">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5"><i data-lucide="pie-chart" class="w-4 h-4 text-indigo-600"></i> Sebaran Predikat</h3>
+                    <div class="h-52 flex items-center justify-center"><canvas id="chart-pub-sumatif"></canvas></div>
+                </div>
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between h-72">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5"><i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i> Rata-rata per Dimensi</h3>
+                    <div class="h-52 flex items-center justify-center"><canvas id="chart-pub-dimensi"></canvas></div>
+                </div>
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between h-72">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5"><i data-lucide="bar-chart" class="w-4 h-4 text-emerald-600"></i> Capaian Karakter</h3>
+                    <div class="h-52 flex items-center justify-center"><canvas id="chart-pub-formatif"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Hasil Penilaian Kelas Publik -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="w-1.5 h-4 bg-indigo-600 rounded-full"></span> Laporan Rekapitulasi Hasil Kelas
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">Daftar rekapitulasi nilai akhir dan catatan anekdot harian semua siswa.</p>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-xs text-left border border-slate-200 rounded-lg overflow-hidden">
+                        <thead class="bg-slate-800 text-white font-bold uppercase tracking-wider">
+                            <tr>
+                                <th class="py-3 px-4 text-center w-12">No</th>
+                                <th class="py-3 px-4 min-w-[150px]">Nama Siswa</th>
+                                <th class="py-3 px-3 text-center" id="pub-header-aspek-0">Aspek 1</th>
+                                <th class="py-3 px-3 text-center" id="pub-header-aspek-1">Aspek 2</th>
+                                <th class="py-3 px-3 text-center" id="pub-header-aspek-2">Aspek 3</th>
+                                <th class="py-3 px-4 text-center w-20">Skor Akhir</th>
+                                <th class="py-3 px-4 text-center w-20">Predikat</th>
+                                <th class="py-3 px-4 min-w-[200px]">Catatan Anekdot &amp; Perkembangan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pub-table-tbody" class="divide-y divide-slate-200 bg-white">
+                            <!-- Generated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- ================= TAMPILAN DASHBOARD GURU (DEFAULT) ================= -->
+    <div id="teacher-app-view" class="flex flex-col min-h-screen">
+        <!-- HEADER -->
+        <header class="bg-indigo-900 text-white shadow-md no-print">
+            <div class="max-w-7xl mx-auto px-4 py-5 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-amber-500 p-2.5 rounded-lg text-indigo-950 shadow-inner">
+                        <i data-lucide="award" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Sistem Penilaian Kokurikuler</h1>
+                        <p class="text-xs sm:text-sm text-indigo-200">
+                            <span class="dynamic-theme">Ngleluri Warisan Budaya</span> — 
+                            <span class="dynamic-grade">Kelas 5 SD</span>
+                            <span class="ml-2 px-2 py-0.5 bg-indigo-800 rounded text-amber-300 font-semibold text-xs animate-pulse" id="active-profile-badge">Guru: -</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition bg-indigo-800 text-white shadow">
+                        <span class="flex items-center gap-2"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dasbor</span>
+                    </button>
+                    <button onclick="switchTab('sumatif')" id="tab-btn-sumatif" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-indigo-200 hover:bg-indigo-800 hover:text-white">
+                        <span class="flex items-center gap-2"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Penilaian Sumatif</span>
+                    </button>
+                    <button onclick="switchTab('formatif')" id="tab-btn-formatif" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-indigo-200 hover:bg-indigo-800 hover:text-white">
+                        <span class="flex items-center gap-2"><i data-lucide="notebook-pen" class="w-4 h-4"></i> Penilaian Formatif</span>
+                    </button>
+                    <button onclick="switchTab('master')" id="tab-btn-master" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-indigo-200 hover:bg-indigo-800 hover:text-white">
+                        <span class="flex items-center gap-2"><i data-lucide="sliders" class="w-4 h-4"></i> Pengaturan Master</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- NOTIFICATION TOAST -->
+        <div id="toast" class="fixed bottom-5 right-5 bg-emerald-600 text-white px-4 py-3 rounded-lg shadow-xl flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            <span id="toast-message">Data berhasil disimpan!</span>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8">
+
+            <!-- ================= TAB 1: DASHBOARD ================= -->
+            <section id="tab-dashboard" class="tab-content space-y-6">
+                <!-- Selamat Datang & Deskripsi Singkat -->
+                <div class="bg-gradient-to-r from-indigo-800 to-indigo-950 rounded-2xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+                    <div class="absolute -right-10 -bottom-10 opacity-10 text-white">
+                        <i data-lucide="palmtree" class="w-64 h-64"></i>
+                    </div>
+                    <div class="relative z-10 max-w-3xl">
+                        <span class="bg-amber-500/20 text-amber-300 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider dynamic-grade font-mono">Kelas 5 SD</span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold mt-2 mb-3 dynamic-theme">Ngleluri Warisan Budaya</h2>
+                        <p class="text-indigo-100 text-sm sm:text-base leading-relaxed">
+                            Aplikasi asisten penilaian kokurikuler ini dilengkapi fitur **Multi-Guru &amp; Multi-Kelas** yang dapat dikunci sandi serta **Berbagi Aplikasi Antar-Sekolah** dengan jaminan keamanan data yang terisolasi secara lokal.
+                        </p>
+                        <div class="mt-6 flex flex-wrap gap-3">
+                            <button onclick="switchTab('sumatif')" class="bg-amber-500 hover:bg-amber-600 text-indigo-950 font-bold px-5 py-2.5 rounded-lg transition text-sm flex items-center gap-2 shadow-sm">
+                                Nilai Sumatif <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="switchTab('formatif')" class="bg-white/10 hover:bg-white/20 text-white font-semibold px-5 py-2.5 rounded-lg transition text-sm flex items-center gap-2 border border-white/20">
+                                Catat Formatif <i data-lucide="book-open" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="openShareAppModal()" class="bg-indigo-50/15 hover:bg-white/10 text-white font-semibold px-5 py-2.5 rounded-lg transition text-sm flex items-center gap-2 border border-white/20">
+                                <i data-lucide="share-2" class="w-4 h-4"></i> Bagikan Aplikasi Ke Sekolah Lain
+                            </button>
+                            <button onclick="openClassShareHub()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-lg transition text-sm flex items-center gap-2 shadow-md">
+                                <i data-lucide="globe" class="w-4 h-4"></i> Bagikan Hasil Kelas Ke Publik
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SELEKSI PROFIL GURU & KELAS -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="user-cog" class="text-indigo-600 w-5 h-5"></i> Pilih Profil Pengajar &amp; Kelas Aktif
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-1">Beralih ke profil kelas guru pendamping lain. Profil dengan tanda <span class="font-bold text-indigo-600">🔒</span> terkunci dengan kata sandi.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                            <select id="profile-select-dropdown" onchange="handleProfileDropdownChange(this.value)" class="flex-grow md:flex-grow-0 border border-slate-200 rounded-lg py-2 px-3 text-sm font-semibold bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <!-- Dynamic profile list -->
+                            </select>
+                            <button onclick="createNewProfileModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Profil Baru
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kartu Statistik -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Murid Aktif</p>
+                            <h3 id="stat-total-murid" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                        </div>
+                        <div class="bg-blue-50 p-3 rounded-lg text-blue-600">
+                            <i data-lucide="users" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Sumatif Terisi</p>
+                            <h3 id="stat-sumatif-progress" class="text-2xl font-bold text-slate-800 mt-1">0/0</h3>
+                        </div>
+                        <div class="bg-emerald-50 p-3 rounded-lg text-emerald-600">
+                            <i data-lucide="check-square" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Formatif Terisi</p>
+                            <h3 id="stat-formatif-progress" class="text-2xl font-bold text-slate-800 mt-1 font-semibold text-amber-600">0/0</h3>
+                        </div>
+                        <div class="bg-amber-50 p-3 rounded-lg text-amber-600">
+                            <i data-lucide="edit-3" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Rata-rata Nilai Kelas</p>
+                            <h3 id="stat-rata-nilai" class="text-2xl font-bold text-slate-800 mt-1">-</h3>
+                        </div>
+                        <div class="bg-purple-50 p-3 rounded-lg text-purple-600">
+                            <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GRAFIK VISUALISASI DATA -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Grafik Sumatif (Pie) -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                                <i data-lucide="pie-chart" class="text-indigo-600 w-5 h-5"></i> Sebaran Predikat Akhir
+                            </h3>
+                            <p class="text-xs text-slate-500 mb-4">Grafik lingkaran sebaran perolehan predikat sumatif akhir siswa.</p>
+                        </div>
+                        <div class="w-full max-h-[220px] flex justify-center items-center">
+                            <canvas id="chart-sumatif"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Grafik Rata-rata per Dimensi -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                                <i data-lucide="bar-chart-3" class="text-indigo-600 w-5 h-5"></i> Rata-rata per Dimensi Profil
+                            </h3>
+                            <p class="text-xs text-slate-500 mb-4">Perbandingan penguasaan rata-rata kelas pada masing-masing dimensi (skor 1 - 4).</p>
+                        </div>
+                        <div class="w-full max-h-[220px] flex justify-center items-center">
+                            <canvas id="chart-dimensi-avg"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Grafik Formatif (Bar) -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                                <i data-lucide="bar-chart" class="text-emerald-600 w-5 h-5"></i> Capaian Karakter Formatif
+                            </h3>
+                            <p class="text-xs text-slate-500 mb-4">Perbandingan jumlah siswa pada kriteria MB, BSH, dan SAB untuk setiap karakter.</p>
+                        </div>
+                        <div class="w-full max-h-[220px] flex justify-center items-center">
+                            <canvas id="chart-formatif"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DETAIL PENJELASAN DIMENSI PROFIL LULUSAN -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="book-marked" class="text-indigo-600 w-5 h-5"></i> Deskripsi &amp; Target Capaian Dimensi Profil Lulusan
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-indigo-50/40 p-4 rounded-xl border border-indigo-100">
+                            <div class="flex items-center gap-2 mb-2 text-indigo-950 font-bold text-sm">
+                                <span class="w-6 h-6 rounded-full bg-indigo-900 text-white flex items-center justify-center text-xs">1</span>
+                                <h4>Bernalar Kritis</h4>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                <strong>Fokus:</strong> Eksplorasi materi budaya, kemandirian analisis, serta ketajaman argumen logis saat presentasi.<br><br>
+                                Murid dituntut terbiasa memperoleh dan memproses informasi secara objektif, menganalisis cara mengeksplorasi budaya, serta mempertahankan argumentasi dalam diskusi kelas secara santun.
+                            </p>
+                        </div>
+                        <div class="bg-purple-50/40 p-4 rounded-xl border border-purple-100">
+                            <div class="flex items-center gap-2 mb-2 text-purple-950 font-bold text-sm">
+                                <span class="w-6 h-6 rounded-full bg-purple-900 text-white flex items-center justify-center text-xs">2</span>
+                                <h4>Kreativitas</h4>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                <strong>Fokus:</strong> Inovasi, estetika karya, modifikasi produk, dan orisinalitas unjuk kreativitas.<br><br>
+                                Murid didorong menghasilkan gagasan atau memodifikasi warisan budaya fisik/non-fisik (seperti batik, tari, kuliner tradisional) menjadi karya baru yang bernilai tanpa menghilangkan jati diri budaya asli.
+                            </p>
+                        </div>
+                        <div class="bg-emerald-50/40 p-4 rounded-xl border border-emerald-100">
+                            <div class="flex items-center gap-2 mb-2 text-emerald-950 font-bold text-sm">
+                                <span class="w-6 h-6 rounded-full bg-emerald-900 text-white flex items-center justify-center text-xs">3</span>
+                                <h4>Kewargaan Budaya</h4>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                <strong>Fokus:</strong> Rasa bangga, aksi kepedulian nyata melestarikan, dan kolaborasi menjaga tradisi.<br><br>
+                                Murid ditargetkan memiliki kepedulian tinggi terhadap eksistensi warisan budaya di lingkungan terdekatnya, aktif merawat fasilitas budaya sekolah, serta mampu mengajak sesama untuk menghargainya.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Action & Cadangan -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Alur Kerja Aplikasi -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <i data-lucide="info" class="text-indigo-600 w-5 h-5"></i> Panduan Penggunaan Penilaian Kokurikuler
+                        </h3>
+                        <div class="space-y-4">
+                            <div class="flex gap-4">
+                                <div class="flex-shrink-0 w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">1</div>
+                                <div>
+                                    <h4 class="font-semibold text-slate-800 text-sm">Sesuaikan Identitas, Murid & Indikator</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5">Buka tab <strong>Pengaturan Master</strong> untuk mengganti tema proyek, kelas sasaran, nama guru pengampu, kata sandi profil, 30 nama siswa, indikator rubrik sumatif, dan 3 karakter formatif sesuai rencana pembelajaran Anda.</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4">
+                                <div class="flex-shrink-0 w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">2</div>
+                                <div>
+                                    <h4 class="font-semibold text-slate-800 text-sm">Input Penilaian Sumatif &amp; Bagikan Rapor</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5">Pilih tingkat capaian (SB/B/C/K) di tab <strong>Penilaian Sumatif</strong>. Ketuk tombol **Salin Link**, **WhatsApp**, atau **QR Code** untuk membagikan rapor individual murid secara langsung!</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4">
+                                <div class="flex-shrink-0 w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">3</div>
+                                <div>
+                                    <h4 class="font-semibold text-slate-800 text-sm">Input Penilaian Formatif</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5">Tentukan nilai perkembangan karakter (MB/BSH/SAB) di tab <strong>Penilaian Formatif</strong>, serta ketik deskripsi kejadian unik pada kolom catatan anekdot.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Backup & Reset -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
+                                <i data-lucide="database" class="text-amber-500 w-5 h-5"></i> Manajemen Cadangan
+                            </h3>
+                            <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+                                Simpan pekerjaan Anda dengan mengunduh berkas cadangan data lokal ke komputer Anda agar tidak hilang saat browser dibersihkan.
+                            </p>
+                        </div>
+                        <div class="space-y-2">
+                            <button onclick="exportData()" class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold py-2 px-3 rounded-lg text-xs transition flex items-center justify-center gap-2 border border-indigo-200">
+                                <i data-lucide="download" class="w-4 h-4"></i> Ekspor Semua Data (JSON)
+                            </button>
+                            <label class="w-full bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold py-2 px-3 rounded-lg text-xs transition flex items-center justify-center gap-2 border border-slate-200 cursor-pointer text-center">
+                                <i data-lucide="upload" class="w-4 h-4"></i> Impor Data Cadangan
+                                <input type="file" id="import-file" class="hidden" onchange="importData(event)" accept=".json">
+                            </label>
+                            <button onclick="confirmReset()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold py-2 px-3 rounded-lg text-xs transition flex items-center justify-center gap-2 border border-rose-100">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i> Setel Ulang ke Standar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= TAB 2: PENILAIAN SUMATIF ================= -->
+            <section id="tab-sumatif" class="tab-content hidden space-y-6">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800">Lembar Penilaian Sumatif</h2>
+                            <p class="text-xs text-slate-500">Penilaian terhadap 3 aspek dengan konversi skor otomatis serta aksi berbagi rapor ramah HP.</p>
+                        </div>
+                        <button onclick="window.print()" class="no-print bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-4 rounded-lg text-sm transition flex items-center gap-2">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan Sumatif
+                        </button>
+                    </div>
+
+                    <!-- Info Rubrik Ringkas (Toggled) -->
+                    <details class="mb-6 bg-slate-50 border border-slate-200 rounded-lg p-3 group no-print">
+                        <summary class="font-semibold text-sm text-indigo-900 cursor-pointer flex justify-between items-center list-none select-none">
+                            <span class="flex items-center gap-2"><i data-lucide="eye" class="w-4 h-4"></i> Lihat Detail Acuan Rubrik Penilaian Saat Ini</span>
+                            <span class="transition group-open:rotate-180"><i data-lucide="chevron-down" class="w-4 h-4"></i></span>
+                        </summary>
+                        <div class="mt-4 overflow-x-auto">
+                            <table class="min-w-full text-xs text-left text-slate-600 border-collapse">
+                                <thead>
+                                    <tr class="bg-indigo-50 text-indigo-900 border-b border-indigo-100">
+                                        <th class="p-2 font-bold w-1/5">Dimensi & Aspek</th>
+                                        <th class="p-2 font-bold w-1/5">Sangat Baik (SB - 4)</th>
+                                        <th class="p-2 font-bold w-1/5">Baik (B - 3)</th>
+                                        <th class="p-2 font-bold w-1/5">Cukup (C - 2)</th>
+                                        <th class="p-2 font-bold w-1/5">Kurang (K - 1)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 bg-white" id="rubric-preview-tbody">
+                                    <!-- Generated Dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+
+                    <!-- Tabel Input Penilaian Sumatif -->
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm text-left border border-slate-200 rounded-lg overflow-hidden">
+                            <thead class="bg-indigo-900 text-white text-xs uppercase tracking-wider">
+                                <tr>
+                                    <th class="py-3.5 px-4 text-center w-12">No</th>
+                                    <th class="py-3.5 px-4 min-w-[200px]">Nama Murid</th>
+                                    <th class="py-3.5 px-3 text-center min-w-[140px]" id="header-aspek-0">Aspek 1</th>
+                                    <th class="py-3.5 px-3 text-center min-w-[140px]" id="header-aspek-1">Aspek 2</th>
+                                    <th class="py-3.5 px-3 text-center min-w-[140px]" id="header-aspek-2">Aspek 3</th>
+                                    <th class="py-3.5 px-4 text-center w-20">Skor Akhir</th>
+                                    <th class="py-3.5 px-4 text-center w-20">Predikat</th>
+                                    <th class="py-3.5 px-4 text-center w-36 no-print">Aksi Rapor</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sumatif-tbody" class="divide-y divide-slate-200 bg-white">
+                                <!-- Generated Dynamically for Non-Empty Students -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= TAB 3: PENILAIAN FORMATIF ================= -->
+            <section id="tab-formatif" class="tab-content hidden space-y-6">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800">Catatan Anekdotal Formatif</h2>
+                            <p class="text-xs text-slate-500">Isi perkembangan 3 karakter kunci beserta catatan deskripsi perilaku autentik siswa.</p>
+                        </div>
+                        <button onclick="window.print()" class="no-print bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-4 rounded-lg text-sm transition flex items-center gap-2">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan Formatif
+                        </button>
+                    </div>
+
+                    <!-- Legend / Keterangan Penilaian -->
+                    <div class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg flex flex-wrap gap-6 text-xs text-amber-900 no-print">
+                        <span class="font-bold flex items-center gap-1"><i data-lucide="help-circle" class="w-4 h-4"></i> Petunjuk Nilai Karakter:</span>
+                        <span><strong>MB</strong>: Mulai Berkembang (Skor 1)</span>
+                        <span><strong>BSH</strong>: Berkembang Sesuai Harapan (Skor 2)</span>
+                        <span><strong>SAB</strong>: Sangat Berkembang (Skor 3)</span>
+                    </div>
+
+                    <!-- Tabel Input Penilaian Formatif -->
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm text-left border border-slate-200 rounded-lg overflow-hidden">
+                            <thead class="bg-slate-800 text-white text-xs uppercase tracking-wider">
+                                <tr>
+                                    <th class="py-3.5 px-4 text-center w-12">No</th>
+                                    <th class="py-3.5 px-4 min-w-[200px]">Nama Murid</th>
+                                    <th class="py-3.5 px-3 text-center w-36" id="header-char-0">Karakter 1</th>
+                                    <th class="py-3.5 px-3 text-center w-36" id="header-char-1">Karakter 2</th>
+                                    <th class="py-3.5 px-3 text-center w-36" id="header-char-2">Karakter 3</th>
+                                    <th class="py-3.5 px-4 min-w-[300px]">Catatan Anekdotal / Perilaku Spesifik</th>
+                                </tr>
+                            </thead>
+                            <tbody id="formatif-tbody" class="divide-y divide-slate-200 bg-white">
+                                <!-- Generated Dynamically for Non-Empty Students -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= TAB 4: PENGATURAN MASTER ================= -->
+            <section id="tab-master" class="tab-content hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- PANEL 1: DAFTAR 30 NAMA MURID -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[750px]">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="users" class="text-indigo-600 w-5 h-5"></i> Daftar 30 Nama Siswa
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-1 mb-4">Ganti nama siswa di bawah ini secara langsung. Kosongkan slot nama jika siswa Anda kurang dari 30 orang agar tidak membebani sistem laporan.</p>
+                        </div>
+                        <div class="flex-grow overflow-y-auto pr-2 space-y-2.5" id="student-list-inputs">
+                            <!-- 30 Inputs will be rendered here -->
+                        </div>
+                    </div>
+
+                    <!-- PANEL 2 & 3: EDIT IDENTITAS, RUBRIK DAN KARAKTER FORMATIF -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- EDIT IDENTITAS KEGIATAN -->
+                        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                            <h3 class="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
+                                <i data-lucide="edit-3" class="text-indigo-600 w-5 h-5"></i> Kustomisasi Identitas Kegiatan &amp; Keamanan
+                            </h3>
+                            <p class="text-xs text-slate-500 mb-4">Ubah Tema Kegiatan Kokurikuler, Sasaran Kelas, Nama Pengampu Pengajar, dan Kata Sandi Profil Anda.</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tema Kegiatan</label>
+                                    <input type="text" id="input-theme" onchange="updateIdentity()" class="w-full px-3 py-2 border border-slate-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Sasaran Kelas</label>
+                                    <input type="text" id="input-grade" onchange="updateIdentity()" class="w-full px-3 py-2 border border-slate-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nama Guru Pengampu</label>
+                                    <input type="text" id="input-teacher" onchange="updateIdentity()" class="w-full px-3 py-2 border border-slate-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Kata Sandi Kunci Profil (Kosongkan jika bebas)</label>
+                                    <input type="password" id="input-password" placeholder="••••" onchange="updateIdentityPassword()" class="w-full px-3 py-2 border border-slate-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- EDIT 3 KARAKTER FORMATIF -->
+                        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                            <h3 class="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
+                                <i data-lucide="check-square" class="text-emerald-600 w-5 h-5"></i> Kustomisasi Karakter Formatif
+                            </h3>
+                            <p class="text-xs text-slate-500 mb-4">Ubah nama karakter kunci yang akan dipantau secara formatif dalam lembar catatan anekdotal.</p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Karakter Kunci 1</label>
+                                    <input type="text" id="input-char-0" onchange="updateMasterCharacters()" class="w-full px-3 py-2 border border-slate-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Karakter Kunci 2</label>
+                                    <input type="text" id="input-char-1" onchange="updateMasterCharacters()" class="w-full px-3 py-2 border border-slate-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Karakter Kunci 3</label>
+                                    <input type="text" id="input-char-2" onchange="updateMasterCharacters()" class="w-full px-3 py-2 border border-slate-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- EDIT INDIKATOR RUBRIK SUMATIF -->
+                        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                                <div>
+                                    <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                                        <i data-lucide="book-open" class="text-amber-500 w-5 h-5"></i> Kustomisasi Rubrik Sumatif (3 Aspek)
+                                    </h3>
+                                    <p class="text-xs text-slate-500 mt-1">Ganti aspek yang dinilai serta deskripsi kriteria tiap level capaian (SB / B / C / K).</p>
+                                </div>
+                                <!-- Selector Aspek yang akan diedit -->
+                                <select id="aspek-selector" onchange="loadAspekRubricToEdit()" class="border border-slate-200 rounded-lg py-1.5 px-3 text-xs font-semibold bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="0">Aspek 1: Bernalar Kritis (Eksplorasi &amp; Presentasi)</option>
+                                    <option value="1">Aspek 2: Kreativitas (Inovasi Karya)</option>
+                                    <option value="2">Aspek 3: Kewargaan Budaya (Aksi Nyata)</option>
+                                </select>
+                            </div>
+
+                            <!-- Form Edit Rubrik Seleksi -->
+                            <div class="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Dimensi Profil Lulusan</label>
+                                        <input type="text" id="edit-rubric-dimensi" class="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Aspek Yang Dinilai</label>
+                                        <input type="text" id="edit-rubric-aspek" class="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                                    </div>
+                                </div>
+
+                                <hr class="border-slate-200">
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-emerald-700 uppercase mb-1">Kriteria Sangat Baik (SB - Skor 4)</label>
+                                        <textarea id="edit-rubric-sb" rows="3" class="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs leading-relaxed"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-blue-700 uppercase mb-1">Kriteria Baik (B - Skor 3)</label>
+                                        <textarea id="edit-rubric-b" rows="3" class="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs leading-relaxed"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-amber-700 uppercase mb-1">Kriteria Cukup (C - Skor 2)</label>
+                                        <textarea id="edit-rubric-c" rows="3" class="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs leading-relaxed"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-rose-700 uppercase mb-1">Kriteria Kurang (K - Skor 1)</label>
+                                        <textarea id="edit-rubric-k" rows="3" class="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 text-xs leading-relaxed"></textarea>
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-end pt-2">
+                                    <button onclick="saveRubricChanges()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-5 rounded-lg text-sm transition flex items-center gap-2 shadow-sm">
+                                        <i data-lucide="save" class="w-4 h-4"></i> Simpan Rubrik Seleksi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="bg-slate-900 text-slate-400 py-6 mt-12 border-t border-slate-800 no-print">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs sm:text-sm">
+                <p>© 2026 Aplikasi Penilaian Kokurikuler — <span class="dynamic-theme">Ngleluri Warisan Budaya</span>.</p>
+                <p>Dikembangkan untuk kemudahan kolaborasi multi-guru.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ================= MODALS & OVERLAYS ================= -->
+
+    <!-- UNIFIED SHARE HUB MODAL (PUSAT BERBAGI RAPOR INTEGRASI) -->
+    <div id="share-hub-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center hidden no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 p-6 border border-slate-200 max-h-[90vh] overflow-y-auto">
+            
+            <!-- Header Modal -->
+            <div class="flex justify-between items-start border-b border-slate-100 pb-3 mb-4">
+                <div class="flex items-center gap-2.5 text-indigo-900">
+                    <div class="p-1.5 bg-indigo-50 rounded-lg"><i data-lucide="share-2" class="w-5 h-5"></i></div>
+                    <div>
+                        <h3 class="text-base font-bold" id="hub-student-name">Bagikan Rapor</h3>
+                        <p class="text-[10px] text-slate-400" id="hub-student-meta">Kelas &amp; Guru</p>
+                    </div>
+                </div>
+                <button onclick="closeShareHubModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-100 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-5">
+                <!-- OPSI 1: KIRIM LEWAT WHATSAPP (METODE PALING MUDAH) -->
+                <div class="p-4 rounded-xl border border-emerald-100 bg-emerald-50/50">
+                    <div class="flex items-center gap-2 mb-2 text-emerald-800">
+                        <i data-lucide="message-square" class="w-4 h-4"></i>
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider">Opsi 1: Kirim Langsung Ke WhatsApp</h4>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mb-3">
+                        Membuka chat WhatsApp secara otomatis dengan draf pesan sopan siap kirim yang menyertakan tautan rapor murid.
+                    </p>
+                    <button id="hub-wa-btn" onclick="" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center justify-center gap-2 shadow-sm">
+                        <i data-lucide="message-square" class="w-4 h-4"></i> Kirim Rapor via WhatsApp
+                    </button>
+                </div>
+
+                <!-- OPSI 2: SALIN TAUTAN (UNTUK SMS, EMAIL, SOSMED LAIN) -->
+                <div class="p-4 rounded-xl border border-blue-100 bg-blue-50/50">
+                    <div class="flex items-center gap-2 mb-2 text-blue-800">
+                        <i data-lucide="link" class="w-4 h-4"></i>
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider">Opsi 2: Salin Tautan (Link) Rapor</h4>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mb-3">
+                        Salin link unik untuk ditempelkan secara bebas pada SMS, Email, atau platform komunikasi sekolah Anda.
+                    </p>
+                    <div class="flex gap-2">
+                        <input type="text" id="hub-link-input" readonly class="flex-grow px-3 py-2 border border-blue-200 bg-white rounded-lg text-[10px] font-mono text-slate-600 focus:outline-none">
+                        <button onclick="copyHubLink()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg text-xs transition flex items-center gap-1.5 flex-shrink-0 shadow-sm">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
+                        </button>
+                    </div>
+                </div>
+
+                <!-- OPSI 3: PINDAI QR CODE (SAAT PERTEMUAN LANGSUNG) -->
+                <div class="p-4 rounded-xl border border-indigo-100 bg-indigo-50/30 text-center">
+                    <div class="flex items-center justify-center gap-2 mb-2 text-indigo-800">
+                        <i data-lucide="qr-code" class="w-4 h-4"></i>
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider">Opsi 3: Tampilkan QR Code Rapor</h4>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mb-3">
+                        Cocok saat pertemuan wali murid di kelas. Orang tua cukup memindai kode QR di bawah dari layar ponsel Anda.
+                    </p>
+                    <div class="bg-white p-3 rounded-lg border border-slate-100 inline-flex justify-center shadow-inner mb-2">
+                        <img id="hub-qr-image" src="" alt="QR Code" class="w-36 h-36 rounded-md">
+                    </div>
+                    <p class="text-[9px] text-slate-400">Silakan arahkan kamera ponsel wali murid ke arah QR Code di atas.</p>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="flex justify-end mt-5 border-t border-slate-100 pt-3">
+                <button onclick="closeShareHubModal()" class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- PUSAT BERBAGI LAPORAN KELAS KESELURUHAN (WHOLE CLASS PUBLIC REPORT MODAL) -->
+    <div id="class-share-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center hidden no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 p-6 sm:p-8 border border-slate-200 max-h-[90vh] overflow-y-auto">
+            
+            <div class="text-indigo-600 mb-2 flex justify-center"><i data-lucide="globe" class="w-12 h-12"></i></div>
+            <h3 class="text-lg font-bold text-slate-800 text-center mb-1">Bagikan Hasil Penilaian Kelas Publik</h3>
+            <p class="text-xs text-slate-500 text-center mb-5">Tautan ini berguna untuk membagikan rekapitulasi penilaian satu kelas penuh kepada kepala sekolah, pengawas, atau guru penguji lainnya.</p>
+            
+            <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl mb-5 text-indigo-900 space-y-2">
+                <h4 class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"><i data-lucide="info" class="w-4 h-4"></i> Apa yang dibagikan?</h4>
+                <p class="text-[11px] leading-relaxed">
+                    Tautan ini merangkum nama-nama murid aktif, sebaran nilai akhir sumatif, rekap perkembangan karakter, serta catatan anekdotal seluruh kelas. Penerima tautan **hanya memiliki hak baca saja** dan tidak dapat mengedit data asli Anda.
+                </p>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Share Link -->
+                <div class="space-y-1">
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">Tautan Laporan Publik Kelas</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="class-share-link-input" readonly class="flex-grow px-3 py-2 border border-slate-200 bg-slate-50 rounded-lg text-[10px] font-mono text-slate-600 focus:outline-none">
+                        <button onclick="copyClassShareLink()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg text-xs transition flex items-center gap-1 flex-shrink-0 shadow">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
+                        </button>
+                    </div>
+                </div>
+
+                <!-- WA Share -->
+                <button id="class-share-wa-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center justify-center gap-2 shadow">
+                    <i data-lucide="message-square" class="w-4 h-4"></i> Kirim Laporan Kelas via WhatsApp
+                </button>
+
+                <!-- QR Code -->
+                <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 text-center">
+                    <p class="text-[11px] text-slate-500 mb-2 font-semibold">Gunakan QR Code untuk Akses Cepat di HP:</p>
+                    <div class="bg-white p-2 rounded-lg border border-slate-100 inline-flex justify-center shadow-inner">
+                        <img id="class-share-qr-image" src="" alt="QR Code Laporan Kelas" class="w-32 h-32">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end mt-6 pt-3 border-t border-slate-100">
+                <button onclick="closeClassShareHub()" class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL NEW PROFILE -->
+    <div id="new-profile-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center hidden no-print">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full mx-4 p-6 border border-slate-200">
+            <div class="text-indigo-600 mb-2 flex justify-center"><i data-lucide="user-plus" class="w-12 h-12"></i></div>
+            <h3 class="text-lg font-bold text-slate-800 text-center mb-1">Tambah Profil Pengajar</h3>
+            <p class="text-xs text-slate-500 text-center mb-5">Buat ruang data terpisah untuk kelas atau guru pendamping baru.</p>
+            
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nama Guru Pengampu</label>
+                    <input type="text" id="modal-new-teacher-name" placeholder="Contoh: Ibu Retno, S.Pd." class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nama Kelas / Rombel</label>
+                    <input type="text" id="modal-new-class-name" placeholder="Contoh: Kelas 5B" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Kata Sandi Profil (Opsional)</label>
+                    <input type="password" id="modal-new-profile-password" placeholder="Kosongkan jika tidak ingin dikunci" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+            </div>
+
+            <div class="flex gap-3 justify-end">
+                <button onclick="closeNewProfileModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition">Batal</button>
+                <button onclick="createNewProfile()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition shadow-sm">Buat Profil</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMATION DIALOG -->
+    <div id="modal-container" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center hidden no-print">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full mx-4 p-6 border border-slate-200">
+            <div class="text-rose-600 mb-3"><i data-lucide="alert-triangle" class="w-12 h-12 mx-auto"></i></div>
+            <h3 class="text-lg font-bold text-slate-800 text-center mb-2">Apakah Anda Yakin?</h3>
+            <p class="text-sm text-slate-500 text-center mb-6 leading-relaxed">Tindakan ini akan menyetel ulang data profil aktif saat ini saja. Profil guru/kelas lain akan tetap aman.</p>
+            <div class="flex gap-3 justify-end">
+                <button onclick="closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition">Batal</button>
+                <button onclick="resetToDefault()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-lg transition shadow-sm">Ya, Atur Ulang</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT STATE & APP LOGIC -->
+    <script>
+        // APP DEFAULT CONFIGURATION & REUSABLE ASSETS
+        const DEFAULT_THEME = "Ngleluri Warisan Budaya";
+        const DEFAULT_GRADE = "Kelas 5A";
+        const DEFAULT_TEACHER = "Guru Kelas 5A";
+
+        const DEFAULT_STUDENTS = [
+            "Adinda Saraswati", "Bagus Baskoro", "Citra Lestari", "Dimas Setiawan", "Eka Putri",
+            "Fajar Nugroho", "Gita Rahmawati", "Hadi Prasetyo", "Indah Permata", "Joko Susilo",
+            "Kartika Sari", "Lukman Hakim", "Melati Sukma", "Naufal Ardiansyah", "Olivia Putri",
+            "Prasetyo Utomo", "Qonita Syahidah", "Raditya Ramadhan", "Siti Aminah", "Taufik Hidayat",
+            "Umar Al-Faruq", "Vina Amelia", "Wahyu Hidayat", "Xena Clarissa", "Yuda Pratama",
+            "Zaki Kurniawan", "Ahmad Syarif", "Budi Santoso", "Dewi Lestari", "Fatimah Azzahra"
+        ];
+
+        const DEFAULT_CHARACTERS = [
+            "Bernalar Kritis",
+            "Kreatif",
+            "Kewargaan terhadap Budaya"
+        ];
+
+        const DEFAULT_RUBRICS = [
+            {
+                dimensi: "Bernalar Kritis",
+                aspek: "Eksplorasi & Presentasi Kritis",
+                sb: "Mampu merencanakan eksplorasi secara mandiri, memilah informasi secara kritis dari berbagai sumber, serta menyajikan hasil dengan argumentasi logis dan responsif menjawab pertanyaan.",
+                b: "Mampu melakukan eksplorasi dengan narasumber, mencatat data secara runtut, dan menyajikan presentasi dengan lancar serta relevan.",
+                c: "Eksplorasi masih pasif (hanya menerima informasi seadanya) dan menyajikan presentasi dengan membaca teks serta kesulitan menjawab pertanyaan.",
+                k: "Belum mampu mencari tahu metode eksplorasi informasi budaya dan tidak siap menyajikan presentasi unjuk kerja."
+            },
+            {
+                dimensi: "Kreativitas",
+                aspek: "Inovasi Karya/Aksi Budaya",
+                sb: "Menghasilkan karya, aransemen, atau modifikasi produk budaya yang sangat orisinal, estetis, dan membawa unsur kebaruan tanpa merusak esensi asli.",
+                b: "Mampu membuat atau menampilkan karya budaya dengan rapi, ekspresif, dan sesuai dengan pakem/contoh yang diberikan.",
+                c: "Mampu menyelesaikan karya budaya, namun hasilnya masih meniru sepenuhnya (kurang variasi) atau kurang rapi.",
+                k: "Belum mampu menyelesaikan karya atau tidak menunjukkan usaha kreatif meskipun sudah dibimbing."
+            },
+            {
+                dimensi: "Kewargaan terhadap Budaya",
+                aspek: "Aksi Nyata & Kepedulian Lestari",
+                sb: "Menunjukkan rasa bangga yang tinggi, aktif mengajak/mengedukasi teman, serta menginisiasi tindakan nyata untuk menjaga warisan budaya di sekolah.",
+                b: "Menunjukkan sikap menghargai, menjaga fasilitas/alat budaya, dan terlibat aktif dalam seluruh rangkaian kegiatan pelestarian.",
+                c: "Mengikuti kegiatan pelestarian budaya hanya sebatas menggugurkan kewajiban tugas kelas, belum tumbuh kesadaran mandiri.",
+                k: "Menunjukkan sikap acuh tak acuh, enggan berpartisipasi, atau kurang menghargai proses pelestarian budaya."
+            }
+        ];
+
+        // LOCAL STORAGE STATE MANAGEMENT
+        let currentProfileId = "profil_default";
+        let pendingProfileId = ""; // Temp hold when switching profile to verify password
+        
+        let state = {
+            teacher: "",
+            theme: "",
+            grade: "",
+            password: "", // Optional plain password
+            students: [],
+            characters: [],
+            rubrics: [],
+            sumatifData: {}, 
+            formatifData: {} 
+        };
+
+        // Charts instances
+        let chartSumatif = null;
+        let chartFormatif = null;
+        let chartDimensiAvg = null;
+
+        // INITIALIZATION
+        window.onload = function() {
+            // Check if loading as a Shared Student/Parent Report Portal
+            const urlParams = new URLSearchParams(window.location.search || window.location.hash.substring(window.location.hash.indexOf('?')));
+            const encryptedData = urlParams.get('rapor_data');
+            const encryptedPublicData = urlParams.get('publik_data');
+
+            if (encryptedData) {
+                renderStudentPortal(encryptedData);
+                return;
+            }
+
+            if (encryptedPublicData) {
+                renderPublicDashboardPortal(encryptedPublicData);
+                return;
+            }
+
+            // Otherwise, render full Teacher view
+            document.getElementById('teacher-app-view').classList.remove('hidden');
+            loadProfileList();
+            loadState(currentProfileId);
+            renderStudentsMasterInputs();
+            renderSumatifTable();
+            renderFormatifTable();
+            loadAspekRubricToEdit();
+            updateMasterCharacterInputs();
+            updateMasterIdentityInputs();
+            updateHeadersAndIdentityUI();
+            updateStatsAndDashboard();
+            initCharts();
+            lucide.createIcons();
+        };
+
+        // PROFILE LIST MANAGEMENT
+        function loadProfileList() {
+            let profiles = JSON.parse(localStorage.getItem('kokurikuler_profiles')) || [];
+            if (profiles.length === 0) {
+                profiles = [{ id: "profil_default", label: "Guru Kelas 5A (Kelas 5A)", hasPassword: false }];
+                localStorage.setItem('kokurikuler_profiles', JSON.stringify(profiles));
+            }
+            
+            const dropdown = document.getElementById('profile-select-dropdown');
+            dropdown.innerHTML = "";
+            profiles.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                // Add lock indicator if password protected
+                opt.innerText = p.hasPassword ? `🔒 ${p.label}` : p.label;
+                dropdown.appendChild(opt);
+            });
+
+            currentProfileId = localStorage.getItem('kokurikuler_active_profile_id') || "profil_default";
+            dropdown.value = currentProfileId;
+        }
+
+        // HANDLE SWITCH PROFILE SAFELY (WITH PASSWORD CHECKS)
+        function handleProfileDropdownChange(targetProfileId) {
+            const profiles = JSON.parse(localStorage.getItem('kokurikuler_profiles')) || [];
+            const selectedProfile = profiles.find(p => p.id === targetProfileId);
+
+            if (selectedProfile && selectedProfile.hasPassword) {
+                pendingProfileId = targetProfileId;
+                document.getElementById('unlock-profile-modal').classList.remove('hidden');
+                document.getElementById('modal-unlock-password-input').value = "";
+                document.getElementById('unlock-error-message').classList.add('hidden');
+                document.getElementById('modal-unlock-password-input').focus();
+            } else {
+                changeActiveProfile(targetProfileId);
+            }
+        }
+
+        function cancelUnlockProfile() {
+            document.getElementById('unlock-profile-modal').classList.add('hidden');
+            document.getElementById('profile-select-dropdown').value = currentProfileId;
+            pendingProfileId = "";
+        }
+
+        function verifyAndUnlockProfile() {
+            const enteredPass = document.getElementById('modal-unlock-password-input').value.trim();
+            const storageKey = `kokurikuler_state_${pendingProfileId}`;
+            const targetProfileData = JSON.parse(localStorage.getItem(storageKey));
+
+            if (targetProfileData && targetProfileData.password === enteredPass) {
+                document.getElementById('unlock-profile-modal').classList.add('hidden');
+                const targetId = pendingProfileId;
+                pendingProfileId = "";
+                changeActiveProfile(targetId);
+            } else {
+                document.getElementById('unlock-error-message').classList.remove('hidden');
+            }
+        }
+
+        function changeActiveProfile(profileId) {
+            currentProfileId = profileId;
+            localStorage.setItem('kokurikuler_active_profile_id', profileId);
+            
+            loadState(profileId);
+            renderStudentsMasterInputs();
+            renderSumatifTable();
+            renderFormatifTable();
+            loadAspekRubricToEdit();
+            updateMasterCharacterInputs();
+            updateMasterIdentityInputs();
+            updateHeadersAndIdentityUI();
+            updateStatsAndDashboard();
+            updateCharts();
+            
+            document.getElementById('profile-select-dropdown').value = profileId;
+            triggerToast("Berhasil beralih profil kelas!");
+        }
+
+        function createNewProfileModal() {
+            document.getElementById('new-profile-modal').classList.remove('hidden');
+        }
+
+        function closeNewProfileModal() {
+            document.getElementById('new-profile-modal').classList.add('hidden');
+            document.getElementById('modal-new-teacher-name').value = "";
+            document.getElementById('modal-new-class-name').value = "";
+            document.getElementById('modal-new-profile-password').value = "";
+        }
+
+        function createNewProfile() {
+            const teacherName = document.getElementById('modal-new-teacher-name').value.trim();
+            const className = document.getElementById('modal-new-class-name').value.trim();
+            const passwordValue = document.getElementById('modal-new-profile-password').value.trim();
+
+            if (!teacherName || !className) {
+                alert("Semua isian nama guru dan kelas wajib diisi!");
+                return;
+            }
+
+            const newId = `profil_${Date.now()}`;
+            const newLabel = `${teacherName} (${className})`;
+            const isPasswordProtected = passwordValue !== "";
+
+            let profiles = JSON.parse(localStorage.getItem('kokurikuler_profiles')) || [];
+            profiles.push({ 
+                id: newId, 
+                label: newLabel, 
+                hasPassword: isPasswordProtected 
+            });
+            localStorage.setItem('kokurikuler_profiles', JSON.stringify(profiles));
+
+            const tempState = {
+                teacher: teacherName,
+                theme: DEFAULT_THEME,
+                grade: className,
+                password: passwordValue,
+                students: [...DEFAULT_STUDENTS],
+                characters: [...DEFAULT_CHARACTERS],
+                rubrics: JSON.parse(JSON.stringify(DEFAULT_RUBRICS)),
+                sumatifData: {},
+                formatifData: {}
+            };
+
+            for (let i = 0; i < 30; i++) {
+                tempState.sumatifData[i] = ["", "", ""];
+                tempState.formatifData[i] = { char0: "", char1: "", char2: "", note: "" };
+            }
+
+            localStorage.setItem(`kokurikuler_state_${newId}`, JSON.stringify(tempState));
+
+            localStorage.setItem('kokurikuler_active_profile_id', newId);
+            closeNewProfileModal();
+            loadProfileList();
+            changeActiveProfile(newId);
+        }
+
+        // BERBAGI APLIKASI LUNAK BERSIH (SHARE TEMPLATE)
+        function openShareAppModal() {
+            const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+            document.getElementById('share-app-url-input').value = cleanUrl;
+            document.getElementById('share-app-modal').classList.remove('hidden');
+        }
+
+        function closeShareAppModal() {
+            document.getElementById('share-app-modal').classList.add('hidden');
+        }
+
+        function copyShareAppUrl() {
+            const copyText = document.getElementById("share-app-url-input");
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            
+            let success = false;
+            try {
+                success = document.execCommand("copy");
+            } catch (err) {
+                success = false;
+            }
+
+            if (success) {
+                triggerToast("Link aplikasi bersih berhasil disalin ke clipboard!");
+            } else {
+                alert("Gagal menyalin tautan secara otomatis.");
+            }
+        }
+
+        // ================= PORTAL BERBAGI HASIL KELAS KESELURUHAN (WHOLE-CLASS) =================
+        function generateClassReportLink() {
+            // Compress state to avoid unused slots
+            const activeIndices = [];
+            const activeStudents = [];
+            
+            state.students.forEach((s, idx) => {
+                if (s && s.trim() !== "") {
+                    activeIndices.push(idx);
+                    activeStudents.push(s);
+                }
+            });
+
+            const compressedSumatif = {};
+            const compressedFormatif = {};
+
+            activeIndices.forEach((origIdx, newIdx) => {
+                compressedSumatif[newIdx] = state.sumatifData[origIdx] || ["", "", ""];
+                compressedFormatif[newIdx] = state.formatifData[origIdx] || { char0: "", char1: "", char2: "", note: "" };
+            });
+
+            const payload = {
+                t: state.theme,
+                g: state.grade,
+                p: state.teacher,
+                s: activeStudents, // Only active student names
+                c: state.characters,
+                r: state.rubrics,
+                sd: compressedSumatif,
+                fd: compressedFormatif
+            };
+
+            const base64Str = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+            return `${window.location.origin}${window.location.pathname}?publik_data=${base64Str}`;
+        }
+
+        function openClassShareHub() {
+            const link = generateClassReportLink();
+            document.getElementById('class-share-link-input').value = link;
+
+            // WhatsApp Share
+            const message = `Yth. Bapak/Ibu Kepala Sekolah / Pengawas,\n\nBerikut kami laporkan hasil Rekapitulasi Penilaian Perkembangan Kokurikuler kelas *${state.grade}* pada tema *${state.theme}*. Laporan ini lengkap berisi analisis capaian akhir, visualisasi sebaran grafik, serta catatan proses perkembangan belajar murid. \n\nSilakan klik tautan di bawah untuk mengakses:\n\n${link}\n\nTerima kasih.\n_- ${state.teacher}_`;
+            const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+            document.getElementById('class-share-wa-btn').setAttribute('onclick', `window.open('${whatsappUrl}', '_blank')`);
+
+            // QR Code
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(link)}`;
+            document.getElementById('class-share-qr-image').src = qrUrl;
+
+            document.getElementById('class-share-modal').classList.remove('hidden');
+        }
+
+        function closeClassShareHub() {
+            document.getElementById('class-share-modal').classList.add('hidden');
+        }
+
+        function copyClassShareLink() {
+            const copyText = document.getElementById("class-share-link-input");
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            
+            let success = false;
+            try {
+                success = document.execCommand("copy");
+            } catch (err) {
+                success = false;
+            }
+
+            if (success) {
+                triggerToast(`Link laporan kelas publik berhasil disalin!`);
+            } else {
+                alert("Gagal menyalin tautan secara otomatis.");
+            }
+        }
+
+        // RENDERING PORTAL LAPORAN KELAS PUBLIK (READ-ONLY)
+        function renderPublicDashboardPortal(encryptedData) {
+            try {
+                const dec = JSON.parse(decodeURIComponent(escape(atob(encryptedData))));
+                
+                // Hide other views, show public portal
+                document.getElementById('public-dashboard-view').classList.remove('hidden');
+                document.getElementById('student-portal-view').classList.add('hidden');
+                document.getElementById('teacher-app-view').classList.add('hidden');
+                document.body.className = "bg-slate-100 text-slate-800 min-h-screen py-6";
+
+                // Set Identitas Header
+                document.getElementById('pub-app-theme').innerText = `Tema: ${dec.t || '-'}`;
+                document.getElementById('pub-app-grade').innerText = dec.g || '-';
+                document.getElementById('pub-app-teacher').innerText = dec.p || '-';
+
+                // Set Rubrik Header Aspek
+                for(let i=0; i<3; i++) {
+                    const el = document.getElementById(`pub-header-aspek-${i}`);
+                    if (el && dec.r && dec.r[i]) {
+                        el.innerText = dec.r[i].aspek;
+                    }
+                }
+
+                // Render Table Data
+                const tbody = document.getElementById('pub-table-tbody');
+                tbody.innerHTML = "";
+
+                if (dec.s) {
+                    dec.s.forEach((nama, idx) => {
+                        const sumRow = dec.sd[idx] || ["", "", ""];
+                        const formRow = dec.fd[idx] || { char0: "", char1: "", char2: "", note: "" };
+
+                        // Calculate scores
+                        let validCount = 0;
+                        let totalScore = 0;
+                        sumRow.forEach(v => {
+                            if (v) {
+                                validCount++;
+                                totalScore += getSkorAngka(v);
+                            }
+                        });
+
+                        let skorAkhir = "-";
+                        let predikat = "-";
+                        let predClass = "text-slate-400";
+
+                        if (validCount > 0) {
+                            const avg = totalScore / validCount;
+                            skorAkhir = avg.toFixed(2);
+                            if (avg >= 3.25) {
+                                predikat = "SB";
+                                predClass = "bg-emerald-100 text-emerald-800 font-bold";
+                            } else if (avg >= 2.5) {
+                                predikat = "B";
+                                predClass = "bg-blue-100 text-blue-800 font-bold";
+                            } else if (avg >= 1.75) {
+                                predikat = "C";
+                                predClass = "bg-amber-100 text-amber-800 font-bold";
+                            } else {
+                                predikat = "K";
+                                predClass = "bg-rose-100 text-rose-800 font-bold";
+                            }
+                        }
+
+                        // Karakter pill generators
+                        const charPills = [0,1,2].map(cIdx => {
+                            const val = formRow[`char${cIdx}`];
+                            if (!val) return "";
+                            let color = "bg-slate-100 text-slate-500";
+                            if (val === "MB") color = "bg-rose-50 text-rose-700 border border-rose-100";
+                            if (val === "BSH") color = "bg-blue-50 text-blue-700 border border-blue-100";
+                            if (val === "SAB") color = "bg-emerald-50 text-emerald-700 border border-emerald-100";
+                            
+                            const charName = dec.c[cIdx] || `Karakter ${cIdx+1}`;
+                            return `<span class="px-2 py-0.5 rounded text-[9px] font-semibold ${color}">${charName}: ${val}</span>`;
+                        }).join(' ');
+
+                        const tr = document.createElement('tr');
+                        tr.className = "hover:bg-slate-50 transition";
+                        tr.innerHTML = `
+                            <td class="py-3 px-4 text-center font-bold text-slate-400">${idx+1}</td>
+                            <td class="py-3 px-4 font-bold text-slate-800">${nama}</td>
+                            <td class="py-3 px-3 text-center font-semibold text-slate-600">${sumRow[0] || '-'}</td>
+                            <td class="py-3 px-3 text-center font-semibold text-slate-600">${sumRow[1] || '-'}</td>
+                            <td class="py-3 px-3 text-center font-semibold text-slate-600">${sumRow[2] || '-'}</td>
+                            <td class="py-3 px-4 text-center font-extrabold text-indigo-950 bg-slate-50/50">${skorAkhir}</td>
+                            <td class="py-3 px-4 text-center"><span class="px-2 py-1 rounded-full text-[10px] ${predClass}">${predikat}</span></td>
+                            <td class="py-3 px-4 space-y-2">
+                                <div class="flex flex-wrap gap-1">${charPills || '<span class="text-[10px] text-slate-300 italic">Belum Dinilai</span>'}</div>
+                                <div class="text-[11px] text-slate-600 italic whitespace-pre-wrap break-words border-l-2 border-amber-300 pl-2 py-0.5">${formRow.note || "Tidak ada catatan proses khusus."}</div>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                // Render Public Charts
+                initPublicCharts(dec);
+                lucide.createIcons();
+            } catch (e) {
+                alert("Gagal memuat portal laporan publik kelas. Tautan rusak.");
+            }
+        }
+
+        // GENERATE CHARTS FOR THE PUBLIC PORTAL
+        function initPublicCharts(dec) {
+            const totalActive = dec.s.length;
+
+            let countSB = 0, countB = 0, countC = 0, countK = 0, countUnassigned = 0;
+            let totalSkorAspek = [0, 0, 0];
+            let countAspek = [0, 0, 0];
+            let charData = [
+                { MB: 0, BSH: 0, SAB: 0 },
+                { MB: 0, BSH: 0, SAB: 0 },
+                { MB: 0, BSH: 0, SAB: 0 }
+            ];
+
+            dec.s.forEach((nama, idx) => {
+                const arr = dec.sd[idx] || ["", "", ""];
+                let validCount = 0;
+                let totalScore = 0;
+                
+                arr.forEach((val, aIdx) => {
+                    if (val) {
+                        validCount++;
+                        const numericScore = getSkorAngka(val);
+                        totalScore += numericScore;
+                        totalSkorAspek[aIdx] += numericScore;
+                        countAspek[aIdx]++;
+                    }
+                });
+
+                if (validCount > 0) {
+                    const avg = totalScore / validCount;
+                    if (avg >= 3.25) countSB++;
+                    else if (avg >= 2.5) countB++;
+                    else if (avg >= 1.75) countC++;
+                    else countK++;
+                } else {
+                    countUnassigned++;
+                }
+
+                const item = dec.fd[idx] || { char0: "", char1: "", char2: "" };
+                for (let c = 0; c < 3; c++) {
+                    const val = item[`char${c}`];
+                    if (val === 'MB') charData[c].MB++;
+                    else if (val === 'BSH') charData[c].BSH++;
+                    else if (val === 'SAB') charData[c].SAB++;
+                }
+            });
+
+            // Pie
+            new Chart(document.getElementById('chart-pub-sumatif').getContext('2d'), {
+                type: 'pie',
+                data: {
+                    labels: ['Sangat Baik (SB)', 'Baik (B)', 'Cukup (C)', 'Kurang (K)', 'Belum Dinilai'],
+                    datasets: [{
+                        data: [countSB, countB, countC, countK, countUnassigned],
+                        backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#f43f5e', '#cbd5e1'],
+                        borderWidth: 1.5
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 9 } } } } }
+            });
+
+            // Dimensi Avg
+            const avgDimensi = [
+                countAspek[0] > 0 ? (totalSkorAspek[0] / countAspek[0]) : 0,
+                countAspek[1] > 0 ? (totalSkorAspek[1] / countAspek[1]) : 0,
+                countAspek[2] > 0 ? (totalSkorAspek[2] / countAspek[2]) : 0
+            ];
+            new Chart(document.getElementById('chart-pub-dimensi').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['Bernalar Kritis', 'Kreativitas', 'Kewargaan'],
+                    datasets: [{
+                        data: avgDimensi,
+                        backgroundColor: ['#6366f1', '#a855f7', '#10b981'],
+                        borderRadius: 4
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 4 } }, plugins: { legend: { display: false } } }
+            });
+
+            // Formatif
+            new Chart(document.getElementById('chart-pub-formatif').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: [dec.c[0], dec.c[1], dec.c[2]],
+                    datasets: [
+                        { label: 'MB', data: [charData[0].MB, charData[1].MB, charData[2].MB], backgroundColor: '#f43f5e' },
+                        { label: 'BSH', data: [charData[0].BSH, charData[1].BSH, charData[2].BSH], backgroundColor: '#3b82f6' },
+                        { label: 'SAB', data: [charData[0].SAB, charData[1].SAB, charData[2].SAB], backgroundColor: '#10b981' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, max: totalActive > 0 ? totalActive : 30 } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, font: { size: 9 } } } } }
+            });
+        }
+
+
+        // RENDERING PORTAL SISWA & ORANG TUA (TAMPILAN KHUSUS INDIVIDU)
+        function renderStudentPortal(encryptedData) {
+            try {
+                // Unicode/UTF-8 Safe decoding
+                const dec = JSON.parse(decodeURIComponent(escape(atob(encryptedData))));
+                document.getElementById('student-portal-view').classList.remove('hidden');
+                document.getElementById('teacher-app-view').classList.add('hidden');
+                document.body.className = "bg-slate-100 text-slate-800 min-h-screen";
+
+                // Map Identity
+                document.getElementById('portal-app-theme').innerText = `Tema Proyek: ${dec.t || '-'}`;
+                document.getElementById('portal-student-name').innerText = dec.n || '-';
+                document.getElementById('portal-student-grade').innerText = dec.g || '-';
+                document.getElementById('portal-student-teacher').innerText = dec.p || 'Guru Kelas';
+
+                // Map Sumatif Cards (Using Compressed achieved description texts)
+                const sumContainer = document.getElementById('portal-sumatif-container');
+                sumContainer.innerHTML = "";
+                
+                if (dec.s && dec.sa && dec.sd) {
+                    dec.sa.forEach((aspectName, idx) => {
+                        const score = dec.s[idx] || "";
+                        const kriteriaText = dec.sd[idx] || "Belum dilakukan penilaian untuk aspek ini.";
+                        let colorClasses = "bg-slate-100 text-slate-500 border-slate-200";
+
+                        if (score === "SB") {
+                            colorClasses = "bg-emerald-100 text-emerald-800 border-emerald-200";
+                        } else if (score === "B") {
+                            colorClasses = "bg-blue-100 text-blue-800 border-blue-200";
+                        } else if (score === "C") {
+                            colorClasses = "bg-amber-100 text-amber-800 border-amber-200";
+                        } else if (score === "K") {
+                            colorClasses = "bg-rose-100 text-rose-800 border-rose-200";
+                        }
+
+                        const card = document.createElement('div');
+                        card.className = "p-4 rounded-xl border bg-white flex flex-col sm:flex-row gap-4 items-start justify-between shadow-sm hover:shadow transition duration-200";
+                        card.innerHTML = `
+                            <div class="space-y-1 max-w-2xl">
+                                <span class="text-[10px] uppercase font-bold text-indigo-900 bg-indigo-50 px-2 py-0.5 rounded">Aspek Penilaian Sumatif</span>
+                                <h4 class="font-bold text-slate-800 text-sm mt-1">${aspectName}</h4>
+                                <p class="text-xs text-slate-500 leading-relaxed">${kriteriaText}</p>
+                            </div>
+                            <div class="flex-shrink-0 w-full sm:w-auto text-right sm:text-left mt-2 sm:mt-0">
+                                <span class="inline-block px-3.5 py-2 text-xs font-bold rounded-full border ${colorClasses}">
+                                    ${score ? score + ' (' + getSkorAngka(score) + ')' : 'Belum Dinilai'}
+                                </span>
+                            </div>
+                        `;
+                        sumContainer.appendChild(card);
+                    });
+                }
+
+                // Map Formatif Cards
+                const formContainer = document.getElementById('portal-formatif-container');
+                formContainer.innerHTML = "";
+
+                if (dec.f && dec.fc) {
+                    dec.fc.forEach((charName, idx) => {
+                        const score = dec.f[idx] || "";
+                        let statusText = "Belum Dinilai";
+                        let statusColor = "bg-slate-100 text-slate-400";
+                        let descText = "Siswa belum dipantau dalam kegiatan ini.";
+
+                        if (score === "MB") {
+                            statusText = "Mulai Berkembang (MB)";
+                            statusColor = "bg-rose-100 text-rose-800 font-bold";
+                            descText = "Siswa mulai menunjukkan tanda-tanda awal perilaku namun masih perlu bimbingan penuh.";
+                        } else if (score === "BSH") {
+                            statusText = "Berkembang Sesuai Harapan (BSH)";
+                            statusColor = "bg-blue-100 text-blue-800 font-bold";
+                            descText = "Siswa konsisten menunjukkan perilaku sasaran secara mandiri sesuai target kelas.";
+                        } else if (score === "SAB") {
+                            statusText = "Sangat Berkembang (SAB)";
+                            statusColor = "bg-emerald-100 text-emerald-800 font-bold";
+                            descText = "Siswa melampaui harapan, sering menginisiasi tindakan positif, dan menjadi teladan.";
+                        }
+
+                        const card = document.createElement('div');
+                        card.className = "p-4 rounded-xl border border-slate-200 bg-white shadow-sm flex flex-col justify-between hover:shadow transition duration-200";
+                        card.innerHTML = `
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-2">${charName}</h4>
+                                <p class="text-xs text-slate-500 leading-relaxed mb-4">${descText}</p>
+                            </div>
+                            <span class="text-center py-1.5 px-3 rounded-lg text-xs ${statusColor}">${statusText}</span>
+                        `;
+                        formContainer.appendChild(card);
+                    });
+                }
+
+                // Map Note
+                if (dec.an && dec.an.trim() !== "") {
+                    document.getElementById('portal-student-note').innerText = `"${dec.an}"`;
+                } else {
+                    document.getElementById('portal-student-note').innerText = "Belum ada catatan proses khusus yang dituliskan.";
+                }
+
+                lucide.createIcons();
+            } catch (e) {
+                alert("Gagal memuat Rapor Murid. Tautan tidak valid atau rusak.");
+            }
+        }
+
+
+        // UNIFIED SHARE HUB - BUKA MODAL DAN ISI KONTEN
+        let activeShareStudentIdx = null;
+
+        function openShareHubModal(studentIdx) {
+            activeShareStudentIdx = studentIdx;
+            const studentName = state.students[studentIdx];
+            const link = generateStudentReportLink(studentIdx);
+            
+            document.getElementById('hub-student-name').innerText = `Bagikan Rapor: ${studentName}`;
+            document.getElementById('hub-student-meta').innerText = `${state.grade} — Pengampu: ${state.teacher}`;
+            document.getElementById('hub-link-input').value = link;
+
+            const message = `Yth. Bapak/Ibu Orang Tua/Wali dari *${studentName}*,\n\nBerikut kami lampirkan Rapor Perkembangan Kokurikuler Ananda pada tema *${state.theme}* (${state.grade}). Silakan klik tautan di bawah ini untuk melihat hasil penilaian sumatif, perkembangan karakter, dan catatan dari guru pengampu secara langsung di HP:\n\n${link}\n\nTerima kasih.\n_- ${state.teacher}_`;
+            const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+            document.getElementById('hub-wa-btn').setAttribute('onclick', `window.open('${whatsappUrl}', '_blank')`);
+
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(link)}`;
+            document.getElementById('hub-qr-image').src = qrUrl;
+
+            document.getElementById('share-hub-modal').classList.remove('hidden');
+        }
+
+        function closeShareHubModal() {
+            document.getElementById('share-hub-modal').classList.add('hidden');
+            activeShareStudentIdx = null;
+        }
+
+        function copyHubLink() {
+            const copyText = document.getElementById("hub-link-input");
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            
+            let success = false;
+            try {
+                success = document.execCommand("copy");
+            } catch (err) {
+                success = false;
+            }
+
+            if (success) {
+                const sName = state.students[activeShareStudentIdx] || "Siswa";
+                triggerToast(`Link Rapor ${sName} berhasil disalin!`);
+            } else {
+                alert("Gagal menyalin tautan secara otomatis.");
+            }
+        }
+
+        function loadState(profileId) {
+            const storageKey = `kokurikuler_state_${profileId}`;
+            const savedState = localStorage.getItem(storageKey);
+            if (savedState) {
+                try {
+                    state = JSON.parse(savedState);
+                    
+                    let needsRewrite = false;
+                    if (!state.teacher) { state.teacher = DEFAULT_TEACHER; needsRewrite = true; }
+                    if (!state.theme) { state.theme = DEFAULT_THEME; needsRewrite = true; }
+                    if (!state.grade) { state.grade = DEFAULT_GRADE; needsRewrite = true; }
+                    if (state.password === undefined) { state.password = ""; needsRewrite = true; }
+                    if (!state.rubrics || state.rubrics.length !== 3) {
+                        state.rubrics = JSON.parse(JSON.stringify(DEFAULT_RUBRICS));
+                        needsRewrite = true;
+                    }
+                    if (!state.students || state.students.length !== 30) {
+                        state.students = [...DEFAULT_STUDENTS];
+                        needsRewrite = true;
+                    }
+                    if (needsRewrite) {
+                        for (let i = 0; i < 30; i++) {
+                            if (!state.sumatifData[i]) state.sumatifData[i] = ["", "", ""];
+                        }
+                        saveState();
+                    }
+                } catch (e) {
+                    initDefaultState();
+                }
+            } else {
+                const legacyData = localStorage.getItem('kokurikuler_state');
+                if (legacyData && profileId === "profil_default") {
+                    try {
+                        state = JSON.parse(legacyData);
+                        state.teacher = DEFAULT_TEACHER;
+                        state.password = "";
+                        saveState();
+                        localStorage.removeItem('kokurikuler_state');
+                    } catch (err) {
+                        initDefaultState();
+                    }
+                } else {
+                    initDefaultState();
+                }
+            }
+        }
+
+        function initDefaultState() {
+            state.teacher = DEFAULT_TEACHER;
+            state.theme = DEFAULT_THEME;
+            state.grade = DEFAULT_GRADE;
+            state.password = "";
+            state.students = [...DEFAULT_STUDENTS];
+            state.characters = [...DEFAULT_CHARACTERS];
+            state.rubrics = JSON.parse(JSON.stringify(DEFAULT_RUBRICS)); 
+            
+            state.sumatifData = {};
+            state.formatifData = {};
+            
+            for (let i = 0; i < 30; i++) {
+                state.sumatifData[i] = ["", "", ""];
+                state.formatifData[i] = { char0: "", char1: "", char2: "", note: "" };
+            }
+            saveState();
+        }
+
+        function saveState() {
+            const storageKey = `kokurikuler_state_${currentProfileId}`;
+            localStorage.setItem(storageKey, JSON.stringify(state));
+        }
+
+        function triggerToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+
+        // TAB SWITCHING
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-800', 'text-white', 'shadow');
+                btn.classList.add('text-indigo-200', 'hover:bg-indigo-800', 'hover:text-white');
+            });
+
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+            activeBtn.classList.add('bg-indigo-800', 'text-white', 'shadow');
+            activeBtn.classList.remove('text-indigo-200', 'hover:bg-indigo-800', 'hover:text-white');
+
+            if (tabId === 'sumatif') {
+                renderSumatifTable();
+            } else if (tabId === 'formatif') {
+                renderFormatifTable();
+            } else if (tabId === 'dashboard') {
+                updateStatsAndDashboard();
+                updateCharts();
+            }
+        }
+
+        // ================= BUSINESS LOGIC: EXCEL EXPORTS & CADANGAN =================
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `cadangan_kokurikuler_${state.teacher.replace(/\s+/g, '_')}_${state.grade.replace(/\s+/g, '_')}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            triggerToast("Berkas JSON berhasil diekspor!");
+        }
+
+        function importData(event) {
+            const fileReader = new FileReader();
+            fileReader.onload = function(e) {
+                try {
+                    const parsedData = JSON.parse(e.target.result);
+                    if (parsedData.students && parsedData.characters && parsedData.rubrics && parsedData.theme && parsedData.grade) {
+                        state = parsedData;
+                        if (state.password === undefined) state.password = "";
+                        saveState();
+                        
+                        let profiles = JSON.parse(localStorage.getItem('kokurikuler_profiles')) || [];
+                        const currIdx = profiles.findIndex(p => p.id === currentProfileId);
+                        if (currIdx !== -1) {
+                            profiles[currIdx].label = `${state.teacher} (${state.grade})`;
+                            profiles[currIdx].hasPassword = state.password !== "";
+                            localStorage.setItem('kokurikuler_profiles', JSON.stringify(profiles));
+                        }
+
+                        loadProfileList();
+                        renderStudentsMasterInputs();
+                        renderSumatifTable();
+                        renderFormatifTable();
+                        loadAspekRubricToEdit();
+                        updateMasterCharacterInputs();
+                        updateMasterIdentityInputs();
+                        updateHeadersAndIdentityUI();
+                        updateStatsAndDashboard();
+                        updateCharts();
+                        triggerToast("Sukses mengimpor data cadangan!");
+                    } else {
+                        triggerToast("Format file tidak sesuai!");
+                    }
+                } catch (err) {
+                    triggerToast("Gagal membaca berkas cadangan.");
+                }
+            };
+            fileReader.readAsText(event.target.files[0]);
+        }
+
+        function confirmReset() {
+            document.getElementById('modal-container').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-container').classList.add('hidden');
+        }
+
+        function resetToDefault() {
+            initDefaultState();
+            closeModal();
+            renderStudentsMasterInputs();
+            renderSumatifTable();
+            renderFormatifTable();
+            loadAspekRubricToEdit();
+            updateMasterCharacterInputs();
+            updateMasterIdentityInputs();
+            updateHeadersAndIdentityUI();
+            updateStatsAndDashboard();
+            updateCharts();
+            triggerToast("Profil aktif berhasil diatur ulang!");
+        }
+
+        // ================= BUSINESS LOGIC: UPDATE HEADER, IDENTITAS & STATISTIK =================
+        function updateHeadersAndIdentityUI() {
+            document.querySelectorAll('.dynamic-theme').forEach(el => el.innerText = state.theme);
+            document.querySelectorAll('.dynamic-grade').forEach(el => el.innerText = state.grade);
+            document.getElementById('active-profile-badge').innerText = `Guru: ${state.teacher}`;
+
+            for (let i = 0; i < 3; i++) {
+                const header = document.getElementById(`header-aspek-${i}`);
+                if (header && state.rubrics[i]) {
+                    header.innerText = state.rubrics[i].aspek;
+                }
+            }
+            for (let i = 0; i < 3; i++) {
+                const header = document.getElementById(`header-char-${i}`);
+                if (header) {
+                    header.innerText = state.characters[i] || `Karakter ${i+1}`;
+                }
+            }
+        }
+
+        // SYNC INPUTS ON MASTER
+        function updateMasterIdentityInputs() {
+            document.getElementById('input-theme').value = state.theme;
+            document.getElementById('input-grade').value = state.grade;
+            document.getElementById('input-teacher').value = state.teacher;
+            document.getElementById('input-password').value = state.password || "";
+        }
+
+        function updateIdentity() {
+            state.theme = document.getElementById('input-theme').value.trim() || DEFAULT_THEME;
+            state.grade = document.getElementById('input-grade').value.trim() || DEFAULT_GRADE;
+            state.teacher = document.getElementById('input-teacher').value.trim() || DEFAULT_TEACHER;
+            saveState();
+
+            let profiles = JSON.parse(localStorage.getItem('kokurikuler_profiles')) || [];
+            const currIdx = profiles.findIndex(p => p.id === currentProfileId);
+            if (currIdx !== -1) {
+                profiles[currIdx].label = `${state.teacher} (${state.grade})`;
+                localStorage.setItem('kokurikuler_profiles', JSON.stringify(profiles));
+            }
+
+            loadProfileList();
+            updateHeadersAndIdentityUI();
+            triggerToast("Identitas kegiatan diperbarui!");
+        }
+
+        function updateIdentityPassword() {
+            state.password = document.getElementById('input-password').value.trim();
+            saveState();
+
+            let profiles = JSON.parse(localStorage.getItem('kokurikuler_profiles')) || [];
+            const currIdx = profiles.findIndex(p => p.id === currentProfileId);
+            if (currIdx !== -1) {
+                profiles[currIdx].hasPassword = state.password !== "";
+                localStorage.setItem('kokurikuler_profiles', JSON.stringify(profiles));
+            }
+
+            loadProfileList();
+            triggerToast(state.password !== "" ? "Kata sandi profil berhasil dipasang!" : "Kata sandi profil berhasil dihapus!");
+        }
+
+        function updateStatsAndDashboard() {
+            const activeStudents = state.students.filter(s => s && s.trim() !== "");
+            const totalMurid = activeStudents.length;
+            document.getElementById('stat-total-murid').innerText = totalMurid;
+
+            let sumatifFilled = 0;
+            let sumTotalScor = 0;
+            let sumCount = 0;
+            
+            // Loop through filled students only
+            for (let i = 0; i < 30; i++) {
+                const sName = state.students[i];
+                if (!sName || sName.trim() === "") continue;
+
+                const arr = state.sumatifData[i] || ["", "", ""];
+                const hasScore = arr.some(v => v !== "");
+                if (hasScore) sumatifFilled++;
+
+                let rowValidScore = 0;
+                let rowSum = 0;
+                arr.forEach(val => {
+                    if (val) {
+                        rowValidScore++;
+                        rowSum += getSkorAngka(val);
+                    }
+                });
+                if (rowValidScore > 0) {
+                    sumTotalScor += (rowSum / rowValidScore);
+                    sumCount++;
+                }
+            }
+            document.getElementById('stat-sumatif-progress').innerText = `${sumatifFilled}/${totalMurid}`;
+
+            let formatifFilled = 0;
+            for (let i = 0; i < 30; i++) {
+                const sName = state.students[i];
+                if (!sName || sName.trim() === "") continue;
+
+                const item = state.formatifData[i] || { char0: "", char1: "", char2: "", note: "" };
+                if (item.char0 || item.char1 || item.char2 || (item.note && item.note.trim() !== "")) {
+                    formatifFilled++;
+                }
+            }
+            document.getElementById('stat-formatif-progress').innerText = `${formatifFilled}/${totalMurid}`;
+
+            if (sumCount > 0) {
+                const avg = sumTotalScor / sumCount;
+                document.getElementById('stat-rata-nilai').innerText = avg.toFixed(2);
+            } else {
+                document.getElementById('stat-rata-nilai').innerText = "-";
+            }
+        }
+
+        function getSkorAngka(huruf) {
+            switch(huruf) {
+                case 'SB': return 4;
+                case 'B': return 3;
+                case 'C': return 2;
+                case 'K': return 1;
+                default: return 0;
+            }
+        }
+
+        // ================= BUSINESS LOGIC: PENGATURAN MASTER SISWA & KARAKTER =================
+        function renderStudentsMasterInputs() {
+            const container = document.getElementById('student-list-inputs');
+            container.innerHTML = "";
+            for (let i = 0; i < 30; i++) {
+                const val = state.students[i] || "";
+                const row = document.createElement('div');
+                row.className = "flex items-center gap-3 bg-slate-50 border border-slate-200 p-2 rounded-lg";
+                row.innerHTML = `
+                    <span class="w-6 text-xs text-slate-400 font-bold text-center">${i + 1}</span>
+                    <input type="text" value="${val}" onchange="updateStudentName(${i}, this.value)" class="flex-grow px-2 py-1 border border-slate-200 bg-white rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-sm font-medium">
+                `;
+                container.appendChild(row);
+            }
+        }
+
+        function updateStudentName(index, newName) {
+            state.students[index] = newName.trim(); // Allow empty names!
+            saveState();
+            updateHeadersAndIdentityUI();
+            updateStatsAndDashboard();
+            updateCharts();
+            triggerToast(`Nama murid ke-${index + 1} diperbarui.`);
+        }
+
+        function updateMasterCharacterInputs() {
+            for (let i = 0; i < 3; i++) {
+                const input = document.getElementById(`input-char-${i}`);
+                if (input) {
+                    input.value = state.characters[i] || "";
+                }
+            }
+        }
+
+        function updateMasterCharacters() {
+            for (let i = 0; i < 3; i++) {
+                const input = document.getElementById(`input-char-${i}`);
+                if (input) {
+                    state.characters[i] = input.value.trim() || `Karakter ${i+1}`;
+                }
+            }
+            saveState();
+            updateHeadersAndIdentityUI();
+            triggerToast("Daftar Karakter Formatif diperbarui!");
+        }
+
+        // ================= BUSINESS LOGIC: EDIT RUBRIK (3 ASPEK) =================
+        function loadAspekRubricToEdit() {
+            const idx = parseInt(document.getElementById('aspek-selector').value);
+            const r = state.rubrics[idx];
+            if (r) {
+                document.getElementById('edit-rubric-dimensi').value = r.dimensi;
+                document.getElementById('edit-rubric-aspek').value = r.aspek;
+                document.getElementById('edit-rubric-sb').value = r.sb;
+                document.getElementById('edit-rubric-b').value = r.b;
+                document.getElementById('edit-rubric-c').value = r.c;
+                document.getElementById('edit-rubric-k').value = r.k;
+            }
+        }
+
+        function saveRubricChanges() {
+            const idx = parseInt(document.getElementById('aspek-selector').value);
+            state.rubrics[idx] = {
+                dimensi: document.getElementById('edit-rubric-dimensi').value.trim(),
+                aspek: document.getElementById('edit-rubric-aspek').value.trim(),
+                sb: document.getElementById('edit-rubric-sb').value.trim(),
+                b: document.getElementById('edit-rubric-b').value.trim(),
+                c: document.getElementById('edit-rubric-c').value.trim(),
+                k: document.getElementById('edit-rubric-k').value.trim()
+            };
+            saveState();
+            updateHeadersAndIdentityUI();
+            renderRubricPreview();
+            triggerToast("Indikator Rubrik Sumatif berhasil disimpan!");
+        }
+
+        // ================= BUSINESS LOGIC: TAB PENILAIAN SUMATIF =================
+        function renderRubricPreview() {
+            const tbody = document.getElementById('rubric-preview-tbody');
+            tbody.innerHTML = "";
+            state.rubrics.forEach((r, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-200 hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="p-2 font-semibold">
+                        <div class="text-indigo-900">${r.dimensi}</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">${r.aspek}</div>
+                    </td>
+                    <td class="p-2 text-[11px] leading-relaxed text-emerald-800">${r.sb}</td>
+                    <td class="p-2 text-[11px] leading-relaxed text-blue-800">${r.b}</td>
+                    <td class="p-2 text-[11px] leading-relaxed text-amber-800">${r.c}</td>
+                    <td class="p-2 text-[11px] leading-relaxed text-rose-800">${r.k}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderSumatifTable() {
+            renderRubricPreview();
+
+            const tbody = document.getElementById('sumatif-tbody');
+            tbody.innerHTML = "";
+
+            let renderedNo = 1;
+            for (let i = 0; i < 30; i++) {
+                const nama = state.students[i];
+                if (!nama || nama.trim() === "") continue; // DYNAMIC: Skip empty student names
+
+                const dataRow = state.sumatifData[i] || ["", "", ""];
+
+                let validCount = 0;
+                let totalScore = 0;
+                dataRow.forEach(v => {
+                    if (v) {
+                        validCount++;
+                        totalScore += getSkorAngka(v);
+                    }
+                });
+
+                let skorAkhir = "-";
+                let predikat = "-";
+                let predClass = "text-slate-400";
+
+                if (validCount > 0) {
+                    const avg = totalScore / validCount;
+                    skorAkhir = avg.toFixed(2);
+                    if (avg >= 3.25) {
+                        predikat = "SB";
+                        predClass = "bg-emerald-100 text-emerald-800 font-bold";
+                    } else if (avg >= 2.5) {
+                        predikat = "B";
+                        predClass = "bg-blue-100 text-blue-800 font-bold";
+                    } else if (avg >= 1.75) {
+                        predikat = "C";
+                        predClass = "bg-amber-100 text-amber-800 font-bold";
+                    } else {
+                        predikat = "K";
+                        predClass = "bg-rose-100 text-rose-800 font-bold";
+                    }
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-indigo-50/40 transition duration-150";
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center font-bold text-slate-400">${renderedNo++}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-800">${nama}</td>
+                    ${[0, 1, 2].map(idxAspek => `
+                        <td class="py-2 px-2 text-center">
+                            <select onchange="updateSumatifScore(${i}, ${idxAspek}, this.value)" class="w-full max-w-[120px] border border-slate-200 rounded-lg py-1.5 px-2 bg-slate-50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                                <option value="">- Pilih -</option>
+                                <option value="SB" ${dataRow[idxAspek] === "SB" ? "selected" : ""}>SB (4)</option>
+                                <option value="B" ${dataRow[idxAspek] === "B" ? "selected" : ""}>B (3)</option>
+                                <option value="C" ${dataRow[idxAspek] === "C" ? "selected" : ""}>C (2)</option>
+                                <option value="K" ${dataRow[idxAspek] === "K" ? "selected" : ""}>K (1)</option>
+                            </select>
+                        </td>
+                    `).join('')}
+                    <td class="py-3 px-4 text-center font-extrabold text-indigo-950 bg-slate-50" id="sum-skor-${i}">${skorAkhir}</td>
+                    <td class="py-3 px-4 text-center"><span class="px-2.5 py-1.5 text-xs rounded-full ${predClass}" id="sum-pred-${i}">${predikat}</span></td>
+                    <td class="py-2 px-4 text-center no-print">
+                        <button onclick="openShareHubModal(${i})" class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold py-1.5 px-3 rounded-lg text-xs transition flex items-center justify-center gap-1.5 border border-indigo-150 shadow-sm">
+                            <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Bagikan
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        function updateSumatifScore(studentIdx, aspekIdx, val) {
+            if (!state.sumatifData[studentIdx]) {
+                state.sumatifData[studentIdx] = ["", "", ""];
+            }
+            state.sumatifData[studentIdx][aspekIdx] = val;
+            saveState();
+
+            const dataRow = state.sumatifData[studentIdx];
+            let validCount = 0;
+            let totalScore = 0;
+            dataRow.forEach(v => {
+                if (v) {
+                    validCount++;
+                    totalScore += getSkorAngka(v);
+                }
+            });
+
+            const scoreCell = document.getElementById(`sum-skor-${studentIdx}`);
+            const predCell = document.getElementById(`sum-pred-${studentIdx}`);
+
+            if (validCount > 0) {
+                const avg = totalScore / validCount;
+                scoreCell.innerText = avg.toFixed(2);
+                predCell.className = "px-2.5 py-1.5 text-xs rounded-full";
+                
+                if (avg >= 3.25) {
+                    predCell.innerText = "SB";
+                    predCell.classList.add("bg-emerald-100", "text-emerald-800", "font-bold");
+                } else if (avg >= 2.5) {
+                    predCell.innerText = "B";
+                    predCell.classList.add("bg-blue-100", "text-blue-800", "font-bold");
+                } else if (avg >= 1.75) {
+                    predCell.innerText = "C";
+                    predCell.classList.add("bg-amber-100", "text-amber-800", "font-bold");
+                } else {
+                    predCell.innerText = "K";
+                    predCell.classList.add("bg-rose-100", "text-rose-800", "font-bold");
+                }
+            } else {
+                scoreCell.innerText = "-";
+                predCell.innerText = "-";
+                predCell.className = "px-2.5 py-1.5 text-xs rounded-full text-slate-400";
+            }
+            triggerToast("Nilai sumatif otomatis tersimpan!");
+        }
+
+        // ================= BUSINESS LOGIC: TAB PENILAIAN FORMATIF =================
+        function renderFormatifTable() {
+            const tbody = document.getElementById('formatif-tbody');
+            tbody.innerHTML = "";
+
+            let renderedNo = 1;
+            for (let i = 0; i < 30; i++) {
+                const nama = state.students[i];
+                if (!nama || nama.trim() === "") continue; // DYNAMIC: Skip empty student names
+
+                const dataRow = state.formatifData[i] || { char0: "", char1: "", char2: "", note: "" };
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition duration-150";
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center font-bold text-slate-400">${renderedNo++}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-800">${nama}</td>
+                    ${[0, 1, 2].map(idxChar => {
+                        const valKey = `char${idxChar}`;
+                        const currentVal = dataRow[valKey] || "";
+                        return `
+                            <td class="py-2 px-2 text-center">
+                                <select onchange="updateFormatifChar(${i}, ${idxChar}, this.value)" class="w-full border border-slate-200 rounded-lg py-1.5 px-2 bg-slate-50 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                                    <option value="">- Pilih -</option>
+                                    <option value="MB" ${currentVal === "MB" ? "selected" : ""}>MB</option>
+                                    <option value="BSH" ${currentVal === "BSH" ? "selected" : ""}>BSH</option>
+                                    <option value="SAB" ${currentVal === "SAB" ? "selected" : ""}>SAB</option>
+                                </select>
+                            </td>
+                        `;
+                    }).join('')}
+                    <td class="py-2 px-3">
+                        <!-- FIX UNTUK LAYAR MONITOR: Textarea Interaktif -->
+                        <div class="print:hidden">
+                            <textarea onchange="updateFormatifNote(${i}, this.value)" rows="1" placeholder="Tulis catatan spesifik perilaku..." class="w-full border border-slate-200 rounded-lg py-1.5 px-3 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white resize-y min-h-[36px]">${dataRow.note || ""}</textarea>
+                        </div>
+                        <!-- FIX UNTUK LAYAR CETAK PRINT: Static Div Penampung Teks utuh -->
+                        <div class="hidden print:block whitespace-pre-wrap break-words text-xs text-slate-800 p-1 font-sans">
+                            ${dataRow.note || "-"}
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        function updateFormatifChar(studentIdx, charIdx, value) {
+            if (!state.formatifData[studentIdx]) {
+                state.formatifData[studentIdx] = { char0: "", char1: "", char2: "", note: "" };
+            }
+            state.formatifData[studentIdx][`char${charIdx}`] = value;
+            saveState();
+            triggerToast("Karakter formatif tersimpan.");
+        }
+
+        function updateFormatifNote(studentIdx, value) {
+            if (!state.formatifData[studentIdx]) {
+                state.formatifData[studentIdx] = { char0: "", char1: "", char2: "", note: "" };
+            }
+            state.formatifData[studentIdx].note = value;
+            saveState();
+            triggerToast("Catatan anekdot berhasil disimpan.");
+        }
+
+        // ================= BUSINESS LOGIC: CHARTS GENERATION =================
+        function initCharts() {
+            // 1. Chart Sumatif (Pie)
+            const ctxSumatif = document.getElementById('chart-sumatif').getContext('2d');
+            chartSumatif = new Chart(ctxSumatif, {
+                type: 'pie',
+                data: {
+                    labels: ['Sangat Baik (SB)', 'Baik (B)', 'Cukup (C)', 'Kurang (K)', 'Belum Dinilai'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 30],
+                        backgroundColor: [
+                            '#10b981', // Emerald (SB)
+                            '#3b82f6', // Blue (B)
+                            '#f59e0b', // Amber (C)
+                            '#f43f5e', // Rose (K)
+                            '#cbd5e1'  // Slate 300 (Belum)
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 10,
+                                font: { size: 10, family: 'Plus Jakarta Sans' }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 2. Chart Rata-rata Nilai per Dimensi Profil (Horizontal Bar)
+            const ctxDimensi = document.getElementById('chart-dimensi-avg').getContext('2d');
+            chartDimensiAvg = new Chart(ctxDimensi, {
+                type: 'bar',
+                data: {
+                    labels: ['Bernalar Kritis', 'Kreativitas', 'Kewargaan'],
+                    datasets: [{
+                        label: 'Skor Kelas (1.00 - 4.00)',
+                        data: [0, 0, 0],
+                        backgroundColor: ['#6366f1', '#a855f7', '#10b981'],
+                        borderRadius: 6,
+                        maxBarThickness: 32
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 9, family: 'Plus Jakarta Sans' } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 4,
+                            ticks: { stepSize: 1, font: { size: 9 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            // 3. Chart Formatif (Bar)
+            const ctxFormatif = document.getElementById('chart-formatif').getContext('2d');
+            chartFormatif = new Chart(ctxFormatif, {
+                type: 'bar',
+                data: {
+                    labels: [state.characters[0], state.characters[1], state.characters[2]],
+                    datasets: [
+                        {
+                            label: 'MB',
+                            data: [0, 0, 0],
+                            backgroundColor: '#f43f5e'
+                        },
+                        {
+                            label: 'BSH',
+                            data: [0, 0, 0],
+                            backgroundColor: '#3b82f6'
+                        },
+                        {
+                            label: 'SAB',
+                            data: [0, 0, 0],
+                            backgroundColor: '#10b981'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { display: false },
+                            ticks: { font: { size: 9, family: 'Plus Jakarta Sans' } }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: { font: { size: 9 } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 8,
+                                font: { size: 9, family: 'Plus Jakarta Sans' }
+                            }
+                        }
+                    }
+                }
+            });
+
+            updateCharts();
+        }
+
+        function updateCharts() {
+            if (!chartSumatif || !chartFormatif || !chartDimensiAvg) return;
+
+            const activeStudents = state.students.filter(s => s && s.trim() !== "");
+            const totalActive = activeStudents.length;
+
+            let countSB = 0, countB = 0, countC = 0, countK = 0, countUnassigned = 0;
+            
+            // Variabel hitung rata-rata per dimensi
+            let totalSkorAspek = [0, 0, 0]; // [Bernalar Kritis, Kreativitas, Kewargaan]
+            let countAspek = [0, 0, 0];
+
+            for (let i = 0; i < 30; i++) {
+                const sName = state.students[i];
+                if (!sName || sName.trim() === "") continue; // Skip empty student
+
+                const arr = state.sumatifData[i] || ["", "", ""];
+                let validCount = 0;
+                let totalScore = 0;
+                
+                arr.forEach((val, idx) => {
+                    if (val) {
+                        validCount++;
+                        const numericScore = getSkorAngka(val);
+                        totalScore += numericScore;
+                        
+                        totalSkorAspek[idx] += numericScore;
+                        countAspek[idx]++;
+                    }
+                });
+
+                if (validCount > 0) {
+                    const avg = totalScore / validCount;
+                    if (avg >= 3.25) countSB++;
+                    else if (avg >= 2.5) countB++;
+                    else if (avg >= 1.75) countC++;
+                    else countK++;
+                } else {
+                    countUnassigned++;
+                }
+            }
+
+            // Update Pie Chart Sumatif
+            chartSumatif.data.datasets[0].data = [countSB, countB, countC, countK, countUnassigned];
+            chartSumatif.update();
+
+            // Update Horizontal Bar Chart (Rata-rata per dimensi)
+            const avgDimensi = [
+                countAspek[0] > 0 ? (totalSkorAspek[0] / countAspek[0]) : 0,
+                countAspek[1] > 0 ? (totalSkorAspek[1] / countAspek[1]) : 0,
+                countAspek[2] > 0 ? (totalSkorAspek[2] / countAspek[2]) : 0
+            ];
+            chartDimensiAvg.data.datasets[0].data = avgDimensi;
+            chartDimensiAvg.update();
+
+            // Update Formatif Chart
+            let charData = [
+                { MB: 0, BSH: 0, SAB: 0 },
+                { MB: 0, BSH: 0, SAB: 0 },
+                { MB: 0, BSH: 0, SAB: 0 }
+            ];
+
+            for (let i = 0; i < 30; i++) {
+                const sName = state.students[i];
+                if (!sName || sName.trim() === "") continue; // Skip empty
+
+                const item = state.formatifData[i] || { char0: "", char1: "", char2: "" };
+                for (let c = 0; c < 3; c++) {
+                    const val = item[`char${c}`];
+                    if (val === 'MB') charData[c].MB++;
+                    else if (val === 'BSH') charData[c].BSH++;
+                    else if (val === 'SAB') charData[c].SAB++;
+                }
+            }
+
+            chartFormatif.data.labels = [state.characters[0], state.characters[1], state.characters[2]];
+            chartFormatif.data.datasets[0].data = [charData[0].MB, charData[1].MB, charData[2].MB];
+            chartFormatif.data.datasets[1].data = [charData[0].BSH, charData[1].BSH, charData[2].BSH];
+            chartFormatif.data.datasets[2].data = [charData[0].SAB, charData[1].SAB, charData[2].SAB];
+            
+            // Adjust scale of stacked bar max value to total active students
+            chartFormatif.options.scales.y.max = totalActive > 0 ? totalActive : 30;
+            chartFormatif.update();
+        }
+    </script>
+</body>
+</html>
